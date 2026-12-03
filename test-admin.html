@@ -652,8 +652,14 @@ onclick="setProductFilter('outOfStock', this)">🚫 المنتجات الناف�
 onclick="setProductFilter('hidden', this)">🙈 المنتجات المخفية <span id="countFilterHidden">(0)</span></button>
         </div>
 
-        <div class="form-group">
-            <input type="text" id="searchBox" placeholder="🔍 بحث عن منتج..." oninput="filterProducts()">
+        <div class="form-group" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <div style="position: relative; flex: 2; min-width: 180px;">
+                <input type="text" id="searchBox" placeholder="🔍 بحث عن منتج..." oninput="filterProducts()" style="padding-left: 32px;">
+                <button type="button" id="clearSearchBtn" onclick="clearProductSearch()" title="مسح البحث" style="display: none; position: absolute; left: 8px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #94a3b8; font-size: 14px; font-weight: bold; cursor: pointer; padding: 2px 5px; line-height: 1;">✕</button>
+            </div>
+            <select id="productCategoryFilterSelect" onchange="filterProducts()" style="flex: 1; min-width: 145px;">
+                <option value="all">📁 كل الأقسام (0)</option>
+            </select>
         </div>
         <div id="productsContainer">
             <p style="text-align:center; color:#94a3b8; padding:20px;">جار تحميل المنتجات...</p>
@@ -2302,6 +2308,7 @@ newStatus })
                 if (editingProductId && editingCategoryValue && select) {
                     select.value = editingCategoryValue;
                 }
+                updateProductFilterCounts();
             } catch(e) {}
         }
 
@@ -2316,6 +2323,7 @@ newStatus })
                 if (editingProductId && editingCategoryValue && select) {
                     select.value = editingCategoryValue;
                 }
+                updateProductFilterCounts();
             }
         } catch(err) {}
     }
@@ -2990,27 +2998,30 @@ onclick="addVariantValue(${gIdx})">➕ إضافة خيار آخر</button>
         var html = "";
         products.forEach(function(p) {
             var mainImg = p.image || "https://via.placeholder.com/50?text=No+Img";
-            var idBadge = `<span style="color:#94a3b8; background:#1e293b; border:1px solid #334155; padding:1px 6px; border-radius:4px; font-size:11px; font-family:monospace; margin-right:6px;">#${p.id}</span>`;
+            var idBadge = `<span dir="ltr" style="color:#94a3b8; background:#1e293b; border:1px solid #334155; padding:2px 6px; border-radius:4px; font-size:11px; font-family:monospace;">#${p.id}</span>`;
             var isHiddenItem = !!(p.hidden || isStoreHidden);
             var hiddenBadge = "";
             if (p.hidden) {
-                hiddenBadge = '<span style="color:#fca5a5; background:#7f1d1d; padding:2px 6px; border-radius:4px; font-size:10px; margin-right:6px;">🙈 مخفي</span>';
+                hiddenBadge = '<span style="color:#fca5a5; background:#7f1d1d; padding:2px 6px; border-radius:4px; font-size:10px;">🙈 مخفي</span>';
             } else if (isStoreHidden) {
-                hiddenBadge = '<span style="color:#fca5a5; background:#7f1d1d; padding:2px 6px; border-radius:4px; font-size:10px; margin-right:6px;">🙈 إخفاء المتجر</span>';
+                hiddenBadge = '<span style="color:#fca5a5; background:#7f1d1d; padding:2px 6px; border-radius:4px; font-size:10px;">🙈 إخفاء المتجر</span>';
             }
             var isPinned = (p.pinned === true || p.pinned === "TRUE" || p.pinned === "true" || p.pinned === 1);
-            var pinnedBadge = isPinned ? '<span style="color:#38bdf8; background:#0369a1; padding:2px 6px; border-radius:4px; font-size:10px; margin-right:6px;">⭐ مميز</span>' : '';
+            var pinnedBadge = isPinned ? '<span style="color:#38bdf8; background:#0369a1; padding:2px 6px; border-radius:4px; font-size:10px;">⭐ مميز</span>' : '';
             var isOutOfStock = (p.outOfStock === true || p.outOfStock === "TRUE" || p.outOfStock === "true" || p.outOfStock === 1);
-            var outOfStockBadge = isOutOfStock ? '<span style="color:#fef3c7; background:#92400e; padding:2px 6px; border-radius:4px; font-size:10px; margin-right:6px;">🚫 نفذت الكمية</span>' : '';
-            var variantsBadge = (Array.isArray(p.variants) && p.variants.length > 0) ? `<span style="color:#e9d5ff; background:#581c87; padding:2px 6px; border-radius:4px; font-size:10px; margin-right:6px;">🎛️ ${p.variants.length} خيارات</span>` : '';
+            var outOfStockBadge = isOutOfStock ? '<span style="color:#fef3c7; background:#92400e; padding:2px 6px; border-radius:4px; font-size:10px;">🚫 نفذت الكمية</span>' : '';
+            var variantsBadge = (Array.isArray(p.variants) && p.variants.length > 0) ? `<span style="color:#e9d5ff; background:#581c87; padding:2px 6px; border-radius:4px; font-size:10px;">🎛️ ${p.variants.length} خيارات</span>` : '';
             var itemBorderStyle = isHiddenItem ? 'style="border-color: #ef4444;"' : '';
 
             html += `
                 <div class="product-item" ${itemBorderStyle}>
                     <img src="${mainImg}" alt="${p.name}">
                     <div class="product-info">
-                        <h4>${p.icon || '🧴'} ${p.name} ${idBadge} ${hiddenBadge} ${pinnedBadge} ${outOfStockBadge} ${variantsBadge}</h4>
+                        <h4>${p.icon || '🧴'} ${p.name}</h4>
                         <p>${Number(p.price).toLocaleString()} د.ع | ${p.category}</p>
+                        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:6px;">
+                            ${idBadge} ${hiddenBadge} ${pinnedBadge} ${outOfStockBadge} ${variantsBadge}
+                        </div>
                         <div class="product-actions">
                             <button class="btn-action btn-edit" onclick="startEditProduct('${p.id}')">✏ تعديل</button>
                             <button class="btn-action btn-delete" onclick="deleteProduct('${p.id}', '${p.name}')">🗑️ حذف</button>
@@ -3022,6 +3033,15 @@ onclick="addVariantValue(${gIdx})">➕ إضافة خيار آخر</button>
         container.innerHTML = html;
     }
 
+    function clearProductSearch() {
+        var searchInput = document.getElementById("searchBox");
+        if (searchInput) {
+            searchInput.value = "";
+            searchInput.focus();
+        }
+        filterProducts();
+    }
+
     function updateProductFilterCounts() {
         if (!Array.isArray(allProducts)) return;
 
@@ -3030,6 +3050,8 @@ onclick="addVariantValue(${gIdx})">➕ إضافة خيار آخر</button>
         var pinnedCount = 0;
         var outOfStockCount = 0;
         var hiddenCount = 0;
+        var categoryCounts = {};
+        var statusFilteredTotal = 0;
 
         allProducts.forEach(function(p) {
             var isPinned = (p.pinned === true || p.pinned === "TRUE" || p.pinned === "true" || p.pinned === 1);
@@ -3043,6 +3065,25 @@ onclick="addVariantValue(${gIdx})">➕ إضافة خيار آخر</button>
             }
             if (isPinned) pinnedCount++;
             if (isOutOfStock) outOfStockCount++;
+
+            var matchesStatus = true;
+            if (currentProductFilter === "visible") {
+                matchesStatus = !isHiddenItem;
+            } else if (currentProductFilter === "pinned") {
+                matchesStatus = isPinned;
+            } else if (currentProductFilter === "outOfStock") {
+                matchesStatus = isOutOfStock;
+            } else if (currentProductFilter === "hidden") {
+                matchesStatus = isHiddenItem;
+            }
+
+            if (matchesStatus) {
+                statusFilteredTotal++;
+                var catName = String(p.category || "").trim();
+                if (catName) {
+                    categoryCounts[catName] = (categoryCounts[catName] || 0) + 1;
+                }
+            }
         });
 
         var elAll = document.getElementById("countFilterAll");
@@ -3056,15 +3097,49 @@ onclick="addVariantValue(${gIdx})">➕ إضافة خيار آخر</button>
         if (elPinned) elPinned.innerText = "(" + pinnedCount + ")";
         if (elOut) elOut.innerText = "(" + outOfStockCount + ")";
         if (elHidden) elHidden.innerText = "(" + hiddenCount + ")";
+
+        var catSelect = document.getElementById("productCategoryFilterSelect");
+        if (catSelect) {
+            var prevSelected = catSelect.value || "all";
+            var orderedCats = Array.isArray(allCategories) ? allCategories.slice() : [];
+
+            Object.keys(categoryCounts).forEach(function(cat) {
+                if (orderedCats.indexOf(cat) === -1) {
+                    orderedCats.push(cat);
+                }
+            });
+
+            var optionsHtml = `<option value="all">📁 كل الأقسام (${statusFilteredTotal})</option>`;
+            orderedCats.forEach(function(cat) {
+                var count = categoryCounts[cat] || 0;
+                optionsHtml += `<option value="${escapeAdminAttr(cat)}">${escapeAdminAttr(cat)} (${count})</option>`;
+            });
+
+            catSelect.innerHTML = optionsHtml;
+            if (prevSelected === "all" || orderedCats.indexOf(prevSelected) !== -1) {
+                catSelect.value = prevSelected;
+            } else {
+                catSelect.value = "all";
+            }
+        }
     }
 
     function filterProducts() {
         var searchInput = document.getElementById("searchBox");
-        var q = searchInput ? searchInput.value.toLowerCase() : "";
+        var clearBtn = document.getElementById("clearSearchBtn");
+        var catSelect = document.getElementById("productCategoryFilterSelect");
+
+        var rawQuery = searchInput ? searchInput.value : "";
+        if (clearBtn) {
+            clearBtn.style.display = rawQuery.length > 0 ? "block" : "none";
+        }
+
+        var q = rawQuery.toLowerCase();
         if (!Array.isArray(allProducts)) return;
 
         updateProductFilterCounts();
 
+        var selectedCategory = catSelect ? catSelect.value : "all";
         var cleanQueryId = q.replace(/^#/, '');
 
         var filtered = allProducts.filter(function(p) {
@@ -3084,6 +3159,10 @@ onclick="addVariantValue(${gIdx})">➕ إضافة خيار آخر</button>
             }
 
             if (!matchesFilter) return false;
+
+            if (selectedCategory && selectedCategory !== "all") {
+                if (String(p.category || "").trim() !== selectedCategory) return false;
+            }
 
             return p.name.toLowerCase().includes(q) || 
                    p.category.toLowerCase().includes(q) || 
