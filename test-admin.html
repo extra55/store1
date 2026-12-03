@@ -71,14 +71,12 @@ font-weight: bold; }
         .status-loading { background: #1e40af; color: #93c5fd; }
 
         /* Product List Styling */
-        .product-item { display: flex; align-items: center; justify-content: space-between; background: #0f172a; padding: 10px 12px; border-radius: 
-
-8px; border: 1px solid #334155; margin-bottom: 10px; gap: 10px; transition: background 0.3s, border-color 0.3s; }
-        .product-item img { width: 50px; height: 50px; object-fit: cover; border-radius: 6px; background: #1e293b; }
-        .product-info { flex: 1; }
-        .product-info h4 { font-size: 14px; color: #f8fafc; }
-        .product-info p { font-size: 12px; color: #38bdf8; font-weight: bold; margin-top: 2px; }
-        .product-actions { display: flex; gap: 6px; }
+        .product-item { display: flex; align-items: flex-start; justify-content: space-between; background: #0f172a; padding: 12px; border-radius: 8px; border: 1px solid #334155; margin-bottom: 10px; gap: 12px; transition: background 0.3s, border-color 0.3s; }
+        .product-item img { width: 55px; height: 55px; object-fit: cover; border-radius: 8px; background: #1e293b; flex-shrink: 0; }
+        .product-info { flex: 1; min-width: 0; }
+        .product-info h4 { font-size: 14px; color: #f8fafc; line-height: 1.5; word-break: break-word; }
+        .product-info p { font-size: 12px; color: #38bdf8; font-weight: bold; margin-top: 4px; }
+        .product-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
         .btn-action { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; }
         .btn-edit { background: #f59e0b; color: #fff; }
         .btn-delete { background: #ef4444; color: #fff; }
@@ -874,12 +872,12 @@ font-size: 13px;">
 يوم</span></div>
     </div>
 
-    <p class="subscription-desc" style="color: #a7f3d0; font-size: 12px; line-height: 1.5; margin-bottom: 12px;">اشتراك المتجر فعال ويتم إدارته عبر الدعم الفني. تواصل لتجديد أو 
+    <p class="subscription-desc" style="color: #a7f3d0; font-size: 12px; line-height: 1.5; margin-bottom: 12px;">لتجديد الاشتراك اضغط على الزر ادناه
 
-استفسارات الاشتراك.</p>
+</p>
     <a id="subCardRenewLink" href="https://wa.me/9647803342472" target="_blank" class="btn-support" style="padding: 8px 18px; font-size: 13px; 
 
-display: inline-block;">💬 تجديد الاشتراك ومراسلة الدعم</a>
+display: inline-block;">💬 تجديد الاشتراك</a>
 </div>
 
         <!-- 4. نموذج تغيير كلمة المرور -->
@@ -3013,10 +3011,10 @@ onclick="addVariantValue(${gIdx})">➕ إضافة خيار آخر</button>
                     <div class="product-info">
                         <h4>${p.icon || '🧴'} ${p.name} ${idBadge} ${hiddenBadge} ${pinnedBadge} ${outOfStockBadge} ${variantsBadge}</h4>
                         <p>${Number(p.price).toLocaleString()} د.ع | ${p.category}</p>
-                    </div>
-                    <div class="product-actions">
-                        <button class="btn-action btn-edit" onclick="startEditProduct('${p.id}')">✏ تعديل</button>
-                        <button class="btn-action btn-delete" onclick="deleteProduct('${p.id}', '${p.name}')">🗑️ حذف</button>
+                        <div class="product-actions">
+                            <button class="btn-action btn-edit" onclick="startEditProduct('${p.id}')">✏ تعديل</button>
+                            <button class="btn-action btn-delete" onclick="deleteProduct('${p.id}', '${p.name}')">🗑️ حذف</button>
+                        </div>
                     </div>
                 </div>
             `;
