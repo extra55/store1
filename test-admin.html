@@ -321,6 +321,85 @@ body.light-mode .variant-group-card { background: #ffffff; border-color: #cbd5e1
     }
 }
 
+        /* نافذة التأكيد والإدخال المخصصة (بدون رابط المتصفح) */
+        .custom-dialog-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(3px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000000;
+        }
+        .custom-dialog-overlay.active {
+            display: flex;
+        }
+        .custom-dialog-box {
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #334155;
+            border-radius: 14px;
+            width: 100%;
+            max-width: 390px;
+            padding: 20px;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
+            text-align: center;
+            animation: dialogPopIn 0.18s ease-out;
+        }
+        @keyframes dialogPopIn {
+            from { opacity: 0; transform: scale(0.94); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .custom-dialog-msg {
+            font-size: 15px;
+            font-weight: bold;
+            line-height: 1.65;
+            margin-bottom: 16px;
+            word-break: break-word;
+        }
+        .custom-dialog-input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #38bdf8;
+            background: #0f172a;
+            color: #fff;
+            font-size: 14px;
+            margin-bottom: 16px;
+            outline: none;
+        }
+        .custom-dialog-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .custom-dialog-btn {
+            flex: 1;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .custom-dialog-btn:hover { opacity: 0.9; }
+        .custom-dialog-btn-confirm { background: #0284c7; color: #fff; }
+        .custom-dialog-btn-cancel { background: #475569; color: #fff; }
+
+        body.light-mode .custom-dialog-box {
+            background: #ffffff;
+            color: #0f172a;
+            border-color: #cbd5e1;
+        }
+        body.light-mode .custom-dialog-input {
+            background: #f8fafc;
+            color: #0f172a;
+            border-color: #0284c7;
+        }
+        
     </style>
 </head>
 <body>
@@ -934,6 +1013,103 @@ max-width: 500px; margin-left: auto; margin-right: auto;">
 </div>
 
 <script>
+function openCustomDialog(options) {
+        return new Promise(function(resolve) {
+            var overlay = document.getElementById("customDialogOverlay");
+            var msgEl = document.getElementById("customDialogMessage");
+            var inputEl = document.getElementById("customDialogInput");
+            var confirmBtn = document.getElementById("customDialogConfirmBtn");
+            var cancelBtn = document.getElementById("customDialogCancelBtn");
+
+            msgEl.innerText = options.message || "";
+
+            if (options.type === "prompt") {
+                inputEl.classList.remove("hidden");
+                inputEl.value = (options.defaultValue !== undefined && options.defaultValue !== null) ? String(options.defaultValue) : "";
+            } else {
+                inputEl.classList.add("hidden");
+                inputEl.value = "";
+            }
+
+            if (options.type === "alert") {
+                cancelBtn.classList.add("hidden");
+                confirmBtn.innerText = "حسناً";
+            } else {
+                cancelBtn.classList.remove("hidden");
+                confirmBtn.innerText = "تأكيد";
+            }
+
+            overlay.classList.add("active");
+
+            if (options.type === "prompt") {
+                setTimeout(function() {
+                    inputEl.focus();
+                    inputEl.select();
+                }, 30);
+            } else {
+                setTimeout(function() { confirmBtn.focus(); }, 30);
+            }
+
+            function cleanup(result) {
+                overlay.classList.remove("active");
+                confirmBtn.removeEventListener("click", onConfirm);
+                cancelBtn.removeEventListener("click", onCancel);
+                overlay.removeEventListener("click", onBackdrop);
+                document.removeEventListener("keydown", onKeyDown);
+                resolve(result);
+            }
+
+            function onConfirm() {
+                if (options.type === "prompt") {
+                    cleanup(inputEl.value);
+                } else {
+                    cleanup(true);
+                }
+            }
+
+            function onCancel() {
+                if (options.type === "prompt") {
+                    cleanup(null);
+                } else {
+                    cleanup(false);
+                }
+            }
+
+            function onBackdrop(e) {
+                if (e.target === overlay) {
+                    onCancel();
+                }
+            }
+
+            function onKeyDown(e) {
+                if (e.key === "Escape") {
+                    e.preventDefault();
+                    onCancel();
+                } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    onConfirm();
+                }
+            }
+
+            confirmBtn.addEventListener("click", onConfirm);
+            cancelBtn.addEventListener("click", onCancel);
+            overlay.addEventListener("click", onBackdrop);
+            document.addEventListener("keydown", onKeyDown);
+        });
+    }
+
+    function customConfirm(message) {
+        return openCustomDialog({ type: "confirm", message: message });
+    }
+
+    function customPrompt(message, defaultValue) {
+        return openCustomDialog({ type: "prompt", message: message, defaultValue: defaultValue });
+    }
+
+    function customAlert(message) {
+        return openCustomDialog({ type: "alert", message: message });
+    }
+    
     var SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyUCy2ycfdGrBpmO_QyRj97XeTJziU93cOWgQzmmMxDAcu6obIweqRdxXeihfWltLA/exec";
 
     var currentTab = 'home';
@@ -1025,10 +1201,11 @@ max-width: 500px; margin-left: auto; margin-right: auto;">
             return false;
         }
         if (data.status === "error" && data.message && data.message.includes("غير مصرح")) {
-            alert("انتهت صلاحية الجلسة، يرجى إعادة تسجيل الدخول.");
-            sessionStorage.removeItem("admin_session");
-            sessionStorage.removeItem("admin_role");
-            location.reload();
+            customAlert("انتهت صلاحية الجلسة، يرجى إعادة تسجيل الدخول.").then(function() {
+                sessionStorage.removeItem("admin_session");
+                sessionStorage.removeItem("admin_role");
+                location.reload();
+            });
             return false;
         }
         return true;
@@ -1204,8 +1381,8 @@ max-width: 500px; margin-left: auto; margin-right: auto;">
         }
     }
 
-    function logout() {
-        if (!confirm("هل انت متأكد من تسجيل الخروج")) return;
+    async function logout() {
+        if (!(await customConfirm("هل انت متأكد من تسجيل الخروج"))) return;
         sessionStorage.removeItem("admin_session");
         sessionStorage.removeItem("admin_role");
         localStorage.removeItem("cached_products");
@@ -1372,7 +1549,7 @@ switchTab = function(tabName) {
         var statusMsg = document.getElementById('productStatus');
 
         if (!newUser && !newPass) {
-            alert("يرجى إدخال اسم مستخدم جديد أو كلمة مرور جديدة على الأقل.");
+            await customAlert("يرجى إدخال اسم مستخدم جديد أو كلمة مرور جديدة على الأقل.");
             return;
         }
 
@@ -1516,13 +1693,13 @@ function dismissWarningBanner() {
         }
     }
 
-    function testStoreWhatsApp() {
+    async function testStoreWhatsApp() {
         var input = document.getElementById("storeWhatsAppInput");
         if (!input) return;
 
         var formatted = formatStoreWhatsAppNumber(input.value);
         if (!formatted || formatted.length < 10) {
-            alert("يرجى إدخال رقم واتساب صحيح أولاً لتجربته.");
+            await customAlert("يرجى إدخال رقم واتساب صحيح أولاً لتجربته.");
             input.focus();
             return;
         }
@@ -1531,7 +1708,7 @@ function dismissWarningBanner() {
         updateWhatsAppPreviewHint();
         window.open("https://wa.me/" + formatted, "_blank");
     }
-
+    
     async function loadStoreIdentityData() {
         try {
             var res = await fetch(SHEET_API_URL + "?action=getSettings");
@@ -1639,8 +1816,8 @@ currentStoreIdentity.subtitle;
         }
     }
 
-    function removeStoreLogo() {
-        if (!confirm("هل أنت متأكد من حذف اللوغو؟")) return;
+    async function removeStoreLogo() {
+        if (!(await customConfirm("هل أنت متأكد من حذف اللوغو؟"))) return;
         currentStoreIdentity.logoUrl = "";
         document.getElementById("storeLogoFile").value = "";
         document.getElementById("storeLogoPrev").style.display = "none";
@@ -1659,8 +1836,8 @@ currentStoreIdentity.subtitle;
         }
     }
 
-    function removePromoBanner() {
-        if (!confirm("هل أنت متأكد من حذف البانر الترويجي؟")) return;
+    async function removePromoBanner() {
+        if (!(await customConfirm("هل أنت متأكد من حذف البانر الترويجي؟"))) return;
         currentStoreIdentity.promoBannerUrl = "";
         document.getElementById("promoBannerFile").value = "";
         document.getElementById("promoBannerPrev").style.display = "none";
@@ -2088,7 +2265,7 @@ newStatus })
     }
 
     async function deleteOrderAdmin(invoiceNo) {
-        if (!confirm(`هل أنت متأكد من حذف الطلب رقم: ${invoiceNo}؟`)) return;
+        if (!(await customConfirm(`هل أنت متأكد من حذف الطلب رقم: ${invoiceNo}؟`))) return;
 
         var statusMsg = document.getElementById('productStatus');
         statusMsg.className = "status-msg status-loading";
@@ -2116,7 +2293,7 @@ newStatus })
             setTimeout(function() { statusMsg.style.display = "none"; }, 3000);
         }
     }
-
+    
     async function loadSalesList() {
         var container = document.getElementById("salesContainer");
         container.innerHTML = '<p style="text-align:center; color:#94a3b8; padding:20px;">جار تحميل المبيعات والإحصائيات...</p>';
@@ -2487,7 +2664,7 @@ display:flex; justify-content:space-between; align-items:center;">
     }
 
     async function renameCategory(oldName) {
-        var newName = prompt(`أدخل الاسم الجديد للقسم "${oldName}":`, oldName);
+        var newName = await customPrompt(`أدخل الاسم الجديد للقسم "${oldName}":`, oldName);
         if (!newName || !newName.trim()) return;
         newName = newName.trim();
         if (newName === oldName) return;
@@ -2567,7 +2744,7 @@ display:flex; justify-content:space-between; align-items:center;">
     }
 
     async function deleteCategory(catName) {
-        if (!confirm(`هل أنت متأكد من حذف القسم: "${catName}"؟`)) return;
+        if (!(await customConfirm(`هل أنت متأكد من حذف القسم: "${catName}"؟`))) return;
 
         var statusMsg = document.getElementById('productStatus');
         statusMsg.className = "status-msg status-loading";
@@ -2726,7 +2903,7 @@ display:flex; justify-content:space-between; align-items:center;">
             ? "هل أنت متأكد من إخفاء جميع المنتجات من المتجر؟" 
             : "هل أنت متأكد من إظهار المنتجات في المتجر؟";
 
-        if (!confirm(confirmText)) return;
+        if (!(await customConfirm(confirmText))) return;
 
         statusMsg.className = "status-msg status-loading";
         statusMsg.style.display = "block";
@@ -3342,7 +3519,7 @@ border-radius:6px; border:1px dashed #0284c7;">${c.code}</span>
     }
 
     async function deleteCoupon(code) {
-        if (!confirm(`هل أنت تأكد من حذف كود الخصم: "${code}"؟`)) return;
+        if (!(await customConfirm(`هل أنت تأكد من حذف كود الخصم: "${code}"؟`))) return;
 
         var statusMsg = document.getElementById('productStatus');
         statusMsg.className = "status-msg status-loading";
@@ -3432,8 +3609,8 @@ border-radius:6px; border:1px dashed #0284c7;">${c.code}</span>
         }
     }
 
-    function removeImage(index, inputId, previewId, btnId) {
-        if (!confirm("هل انت متأكد من حذف الصورة")) return;
+    async function removeImage(index, inputId, previewId, btnId) {
+        if (!(await customConfirm("هل انت متأكد من حذف الصورة"))) return;
         existingImages[index] = "";
         document.getElementById(inputId).value = "";
         var img = document.getElementById(previewId);
@@ -3472,7 +3649,7 @@ border-radius:6px; border:1px dashed #0284c7;">${c.code}</span>
 }
 
     async function deleteProduct(id, name) {
-        if (!confirm(`هل أنت تأكد من حذف المنتج: "${name}"؟`)) return;
+        if (!(await customConfirm(`هل أنت تأكد من حذف المنتج: "${name}"؟`))) return;
 
         var statusMsg = document.getElementById('productStatus');
         statusMsg.className = "status-msg status-loading";
@@ -3784,9 +3961,9 @@ display:flex; justify-content:space-between; align-items:center;">
     }
 
     async function editRegion(oldName, oldPrice) {
-        var newName = prompt(`تعديل اسم المنطقة (${oldName}):`, oldName);
+        var newName = await customPrompt(`تعديل اسم المنطقة (${oldName}):`, oldName);
         if (!newName || !newName.trim()) return;
-        var newPrice = prompt(`تعديل سعر التوصيل للمنطقة (${newName}):`, oldPrice);
+        var newPrice = await customPrompt(`تعديل سعر التوصيل للمنطقة (${newName}):`, oldPrice);
         if (newPrice === null || newPrice.trim() === "" || isNaN(newPrice)) return;
 
         var statusMsg = document.getElementById('productStatus');
@@ -3797,9 +3974,7 @@ display:flex; justify-content:space-between; align-items:center;">
         try {
             var response = await fetch(SHEET_API_URL, {
                 method: "POST",
-                body: JSON.stringify({ action: "editRegion", token: sessionStorage.getItem("admin_session"), oldName: oldName, newName: newName, 
-
-newPrice: newPrice })
+                body: JSON.stringify({ action: "editRegion", token: sessionStorage.getItem("admin_session"), oldName: oldName, newName: newName, newPrice: newPrice })
             });
             var resData = await response.json();
             if (resData.status === "success") {
@@ -3815,7 +3990,7 @@ newPrice: newPrice })
     }
 
     async function deleteRegion(name) {
-        if (!confirm(`هل أنت متأكد من حذف منطقة "${name}"؟`)) return;
+        if (!(await customConfirm(`هل أنت متأكد من حذف منطقة "${name}"؟`))) return;
         var statusMsg = document.getElementById('productStatus');
         statusMsg.className = "status-msg status-loading";
         statusMsg.style.display = "block";
@@ -3958,5 +4133,15 @@ newPrice: newPrice })
     });
 })();
 </script>
+    <div id="customDialogOverlay" class="custom-dialog-overlay">
+    <div class="custom-dialog-box">
+        <div id="customDialogMessage" class="custom-dialog-msg"></div>
+        <input type="text" id="customDialogInput" class="custom-dialog-input hidden">
+        <div class="custom-dialog-actions">
+            <button type="button" id="customDialogConfirmBtn" class="custom-dialog-btn custom-dialog-btn-confirm">تأكيد</button>
+            <button type="button" id="customDialogCancelBtn" class="custom-dialog-btn custom-dialog-btn-cancel">إلغاء</button>
+        </div>
+    </div>
+</div>
 </body>
 </html>
