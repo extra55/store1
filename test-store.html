@@ -738,6 +738,65 @@
             font-weight: 700;
             margin-top: 4px;
         }
+
+        /* نافذة التنبيه المخصصة (بدون رابط المتصفح) */
+        .custom-dialog-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(3px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000000;
+        }
+        .custom-dialog-overlay.active {
+            display: flex;
+        }
+        .custom-dialog-box {
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 370px;
+            padding: 22px 20px;
+            box-shadow: 0 12px 35px rgba(15, 23, 42, 0.25);
+            text-align: center;
+            animation: storeDialogPopIn 0.18s ease-out;
+        }
+        @keyframes storeDialogPopIn {
+            from { opacity: 0; transform: scale(0.94); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .custom-dialog-msg {
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.65;
+            margin-bottom: 18px;
+            color: #0f172a;
+            word-break: break-word;
+        }
+        .custom-dialog-actions {
+            display: flex;
+            justify-content: center;
+        }
+        .custom-dialog-btn {
+            width: 100%;
+            padding: 11px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            background: #0f172a;
+            color: #ffffff;
+            transition: background 0.2s;
+        }
+        .custom-dialog-btn:hover {
+            background: #1e293b;
+        }
     </style>
 </head>
 <body>
@@ -842,7 +901,57 @@
     </div>
 </div>
 
+    <div id="customDialogOverlay" class="custom-dialog-overlay">
+    <div class="custom-dialog-box">
+        <div id="customDialogMessage" class="custom-dialog-msg"></div>
+        <div class="custom-dialog-actions">
+            <button type="button" id="customDialogConfirmBtn" class="custom-dialog-btn">حسناً</button>
+        </div>
+    </div>
+</div>
+
 <script>
+function customAlert(message) {
+        return new Promise(function(resolve) {
+            var overlay = document.getElementById("customDialogOverlay");
+            var msgEl = document.getElementById("customDialogMessage");
+            var confirmBtn = document.getElementById("customDialogConfirmBtn");
+
+            msgEl.innerText = message || "";
+            overlay.classList.add("active");
+            setTimeout(function() { confirmBtn.focus(); }, 30);
+
+            function cleanup() {
+                overlay.classList.remove("active");
+                confirmBtn.removeEventListener("click", onClose);
+                overlay.removeEventListener("click", onBackdrop);
+                document.removeEventListener("keydown", onKeyDown);
+                resolve(true);
+            }
+
+            function onClose() {
+                cleanup();
+            }
+
+            function onBackdrop(e) {
+                if (e.target === overlay) {
+                    cleanup();
+                }
+            }
+
+            function onKeyDown(e) {
+                if (e.key === "Escape" || e.key === "Enter") {
+                    e.preventDefault();
+                    cleanup();
+                }
+            }
+
+            confirmBtn.addEventListener("click", onClose);
+            overlay.addEventListener("click", onBackdrop);
+            document.addEventListener("keydown", onKeyDown);
+        });
+    }
+    
     var SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyUCy2ycfdGrBpmO_QyRj97XeTJziU93cOWgQzmmMxDAcu6obIweqRdxXeihfWltLA/exec"; 
     var PHARMACY_WA = "9647803342472";
 
@@ -1994,12 +2103,12 @@
         box.innerHTML = html;
     }
 
-    function buyNowProduct(id) {
+    async function buyNowProduct(id) {
         var key = String(id);
         var baseId = getBaseProductIdFromCartKey(key);
         var p = getProductById(baseId);
         if (isProductOutOfStock(p) || isAllVariantsOutOfStock(p)) {
-            alert('عذراً، نفذت كمية هذا المنتج حالياً.');
+            await customAlert('عذراً، نفذت كمية هذا المنتج حالياً.');
             return;
         }
         var currentQty = cart[key] || 0;
@@ -2029,12 +2138,12 @@
         }, 3000);
     }
 
-    function changeQty(id, delta) {
+    async function changeQty(id, delta) {
         var key = String(id);
         var baseId = getBaseProductIdFromCartKey(key);
         var p = getProductById(baseId);
         if (delta > 0 && (isProductOutOfStock(p) || isAllVariantsOutOfStock(p))) {
-            alert('عذراً، نفذت كمية هذا المنتج حالياً.');
+            await customAlert('عذراً، نفذت كمية هذا المنتج حالياً.');
             return;
         }
         var currentQty = cart[key] || 0;
@@ -2201,25 +2310,25 @@
         return null;
     }
 
-    function sendOrderToWhatsApp() {
+    async function sendOrderToWhatsApp() {
         var name = document.getElementById('custName').value.trim();
         var phone = document.getElementById('custPhone').value.trim();
         var address = document.getElementById('custAddress').value.trim();
 
         var regionSelect = document.getElementById("regionSelect");
         if (!regionSelect || regionSelect.value === "") {
-            alert('يرجى اختيار المحافظة / المنطقة أولاً لتحديد أجرة التوصيل');
+            await customAlert('يرجى اختيار المحافظة / المنطقة أولاً لتحديد أجرة التوصيل');
             return;
         }
         var deliveryFee = Number(regionSelect.options[regionSelect.selectedIndex].getAttribute("data-price")) || 0;
         var regionName = regionSelect.value;
 
         if (Object.keys(cart).length === 0) {
-            alert('السلة فارغة!');
+            await customAlert('السلة فارغة!');
             return;
         }
         if (!name || !phone || !address) {
-            alert('يرجى ملء جميع الحقول المطلوبة');
+            await customAlert('يرجى ملء جميع الحقول المطلوبة');
             return;
         }
 
@@ -2297,7 +2406,6 @@
 
         window.open("https://wa.me/" + PHARMACY_WA + "?text=" + encodeURIComponent(msg), '_blank');
     }
-
     loadCartFromStorage();
     initStoreData();
     fetchCouponsFromSheet();
