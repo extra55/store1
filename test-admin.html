@@ -2731,6 +2731,10 @@ display:flex; justify-content:space-between; align-items:center;">
                 updateStoreStatusUI();
 
                 if (Array.isArray(allProducts)) {
+                    allProducts.forEach(function(p) {
+                        p.hidden = newStatus;
+                    });
+                    localStorage.setItem("cached_products", JSON.stringify(allProducts));
                     filterProducts();
                 }
 
@@ -2749,7 +2753,7 @@ display:flex; justify-content:space-between; align-items:center;">
             setTimeout(function() { statusMsg.style.display = "none"; }, 3000);
         }
     }
-
+    
     function setProductFilter(filterType, btnElement) {
         currentProductFilter = filterType;
         var bar = document.getElementById("productFilterBar");
