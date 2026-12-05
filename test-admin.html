@@ -399,6 +399,11 @@ body.light-mode .variant-group-card { background: #ffffff; border-color: #cbd5e1
             color: #0f172a;
             border-color: #0284c7;
         }
+
+        #loginPass {
+            -webkit-text-security: disc;
+        }
+    </style>
         
     </style>
 </head>
@@ -418,7 +423,7 @@ body.light-mode .variant-group-card { background: #ffffff; border-color: #cbd5e1
 
         <div class="form-group">
             <label>كلمة المرور (Password)</label>
-            <input type="password" id="loginPass" placeholder="أدخل كلمة المرور..." required>
+            <input type="text" id="loginPass" placeholder="أدخل كلمة المرور..." autocomplete="off" required>
         </div>
 
         <button type="submit" id="loginBtn" class="btn-submit" style="background:#0284c7;">دخول 🔑</button>
