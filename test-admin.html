@@ -1395,6 +1395,7 @@ function openCustomDialog(options) {
         localStorage.removeItem("cached_categories");
         localStorage.removeItem("cached_regions");
         localStorage.removeItem("cached_hide_all_store");
+        localStorage.removeItem("cached_slideshow");
         location.reload();
     }
 
@@ -1729,6 +1730,14 @@ function dismissWarningBanner() {
                     return;
                 }
 
+                try {
+                    localStorage.setItem("cached_slideshow", JSON.stringify({
+                        hideSlideshow: !!data.hideSlideshow,
+                        slideshowSpeed: data.slideshowSpeed || 4,
+                        slideshowCategories: Array.isArray(data.slideshowCategories) ? data.slideshowCategories : []
+                    }));
+                } catch(e) {}
+
                 // --- 1. معالجة وتحديث حالة الاشتراك وتاريخ الانتهاء ---
                 if (data.expiryDate) {
                     var expDate = new Date(data.expiryDate);
@@ -1777,9 +1786,7 @@ function dismissWarningBanner() {
 
                 if (document.getElementById("headerModeSelect")) document.getElementById("headerModeSelect").value = currentStoreIdentity.mode;
                 if (document.getElementById("storeTitleInput")) document.getElementById("storeTitleInput").value = currentStoreIdentity.title;
-                if (document.getElementById("storeSubtitleInput")) document.getElementById("storeSubtitleInput").value = 
-
-currentStoreIdentity.subtitle;
+                if (document.getElementById("storeSubtitleInput")) document.getElementById("storeSubtitleInput").value = currentStoreIdentity.subtitle;
                 if (document.getElementById("storeWhatsAppInput")) {
                     document.getElementById("storeWhatsAppInput").value = currentStoreIdentity.whatsapp;
                     updateWhatsAppPreviewHint();
@@ -1808,7 +1815,7 @@ currentStoreIdentity.subtitle;
             }
         } catch(e) {}
     }
-
+    
     async function previewLogoFile(input) {
         var file = input.files[0];
         if (file) {
@@ -1911,20 +1918,63 @@ currentStoreIdentity.subtitle;
     }
 
     async function loadSlideshowAdminData() {
-        await loadCategoriesDropdown();
+        var container = document.getElementById("slideshowCategoriesListContainer");
+
+        if (allCategories.length === 0) {
+            var cachedCat = localStorage.getItem("cached_categories");
+            if (cachedCat) {
+                try {
+                    allCategories = JSON.parse(cachedCat);
+                } catch(e) {}
+            }
+        }
+
+        var cachedSlideshow = localStorage.getItem("cached_slideshow");
+        if (cachedSlideshow) {
+            try {
+                var parsedSlideshow = JSON.parse(cachedSlideshow);
+                document.getElementById("hideSlideshowCheck").checked = !!parsedSlideshow.hideSlideshow;
+                document.getElementById("slideshowSpeedInput").value = parsedSlideshow.slideshowSpeed || 4;
+                slideshowCategoryRows = Array.isArray(parsedSlideshow.slideshowCategories) ? parsedSlideshow.slideshowCategories : [];
+                renderSlideshowCategoriesRows();
+            } catch(e) {}
+        } else if (container) {
+            container.innerHTML = '<p style="text-align:center; color:#94a3b8; padding:20px;">جار تحميل إعدادات السلايد شو...</p>';
+        }
+
         try {
-            var res = await fetch(SHEET_API_URL + "?action=getSettings");
+            var [_, res] = await Promise.all([
+                loadCategoriesDropdown(),
+                fetch(SHEET_API_URL + "?action=getSettings")
+            ]);
             var settings = await res.json();
             if (!checkServerResponse(settings)) return;
             if (settings) {
-                document.getElementById("hideSlideshowCheck").checked = !!settings.hideSlideshow;
-                document.getElementById("slideshowSpeedInput").value = settings.slideshowSpeed || 4;
-                slideshowCategoryRows = Array.isArray(settings.slideshowCategories) ? settings.slideshowCategories : [];
+                var freshSlideshowData = {
+                    hideSlideshow: !!settings.hideSlideshow,
+                    slideshowSpeed: settings.slideshowSpeed || 4,
+                    slideshowCategories: Array.isArray(settings.slideshowCategories) ? settings.slideshowCategories : []
+                };
+                var freshStr = JSON.stringify(freshSlideshowData);
+                try {
+                    localStorage.setItem("cached_slideshow", freshStr);
+                } catch(e) {}
+
+                if (freshStr !== cachedSlideshow) {
+                    document.getElementById("hideSlideshowCheck").checked = freshSlideshowData.hideSlideshow;
+                    document.getElementById("slideshowSpeedInput").value = freshSlideshowData.slideshowSpeed;
+                    slideshowCategoryRows = freshSlideshowData.slideshowCategories;
+                    renderSlideshowCategoriesRows();
+                } else if (cachedSlideshow) {
+                    renderSlideshowCategoriesRows();
+                }
             }
         } catch(e) {
-            slideshowCategoryRows = [];
+            if (!cachedSlideshow) {
+                slideshowCategoryRows = [];
+                renderSlideshowCategoriesRows();
+            }
         }
-        renderSlideshowCategoriesRows();
     }
 
     function addSlideshowCategoryRow(category = "", image = "") {
@@ -2018,6 +2068,15 @@ right:auto;` : `display:none; max-height:80px; margin-top:6px; border-radius:6px
             var data = await res.json();
             if (!checkServerResponse(data)) return;
             if (data && data.status === "success") {
+                var updatedRows = (data && Array.isArray(data.slideshowCategories)) ? data.slideshowCategories : slideshowCategoryRows;
+                slideshowCategoryRows = updatedRows;
+                try {
+                    localStorage.setItem("cached_slideshow", JSON.stringify({
+                        hideSlideshow: hideSlideshow,
+                        slideshowSpeed: speed,
+                        slideshowCategories: updatedRows
+                    }));
+                } catch(e) {}
                 statusMsg.className = "status-msg status-success";
                 statusMsg.innerText = "✅ تم حفظ إعدادات السلايد شو بنجاح";
                 setTimeout(() => statusMsg.style.display = "none", 3000);
