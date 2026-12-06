@@ -573,6 +573,21 @@ style="text-align: left; flex: 1;">
 إلى الصيغة الدولية (9647...)</small>
                 </div>
 
+                <div class="form-group">
+                    <label>📸 رابط حساب إنستغرام (Instagram):</label>
+                    <input type="text" id="storeInstagramInput" dir="ltr" placeholder="مثال: https://instagram.com/yourstore أو @yourstore" style="text-align: left;">
+                </div>
+
+                <div class="form-group">
+                    <label>📘 رابط صفحة فيسبوك (Facebook):</label>
+                    <input type="text" id="storeFacebookInput" dir="ltr" placeholder="مثال: https://facebook.com/yourstore" style="text-align: left;">
+                </div>
+
+                <div class="form-group">
+                    <label>🎵 رابط حساب تيك توك (TikTok):</label>
+                    <input type="text" id="storeTikTokInput" dir="ltr" placeholder="مثال: https://tiktok.com/@yourstore أو @yourstore" style="text-align: left;">
+                </div>
+
                 <button type="submit" id="saveStoreIdentityBtn" class="btn-submit" style="background:#0284c7; margin-top:10px;">💾 حفظ الإعدادات</button>
             </form>
         </div>
@@ -1715,6 +1730,20 @@ function dismissWarningBanner() {
         window.open("https://wa.me/" + formatted, "_blank");
     }
     
+    function normalizeSocialInputUrl(raw, platform) {
+        var val = String(raw || "").trim();
+        if (!val) return "";
+        if (val.indexOf("http://") === 0 || val.indexOf("https://") === 0) return val;
+        if (val.indexOf("www.") === 0 || val.indexOf(".com") !== -1 || val.indexOf(".me") !== -1 || val.indexOf(".tv") !== -1) {
+            return "https://" + val;
+        }
+        var cleanUser = val.replace(/^@/, "");
+        if (platform === "instagram") return "https://instagram.com/" + cleanUser;
+        if (platform === "facebook") return "https://facebook.com/" + cleanUser;
+        if (platform === "tiktok") return "https://tiktok.com/@" + cleanUser;
+        return val;
+    }
+
     async function loadStoreIdentityData() {
         try {
             var res = await fetch(SHEET_API_URL + "?action=getSettings");
@@ -1775,7 +1804,7 @@ function dismissWarningBanner() {
                     }
                 }
 
-                // --- 2. تعبئة بقية بيانات هوية المتجر والبانر الترويجي ورقم الواتساب ---
+                // --- 2. تعبئة بقية بيانات هوية المتجر والبانر الترويجي وروابط التواصل ---
                 currentStoreIdentity.mode = data.headerMode || "text";
                 currentStoreIdentity.title = data.storeTitle || "متجر كوزمتك";
                 currentStoreIdentity.subtitle = data.storeSubtitle || "أفضل المنتجات الأصلية والعالمية";
@@ -1783,6 +1812,9 @@ function dismissWarningBanner() {
                 currentStoreIdentity.promoBannerUrl = data.promoBanner || "";
                 currentStoreIdentity.promoBannerCategory = data.promoBannerCategory || "";
                 currentStoreIdentity.whatsapp = data.storeWhatsApp || "";
+                currentStoreIdentity.instagram = data.storeInstagram || "";
+                currentStoreIdentity.facebook = data.storeFacebook || "";
+                currentStoreIdentity.tiktok = data.storeTikTok || "";
 
                 if (document.getElementById("headerModeSelect")) document.getElementById("headerModeSelect").value = currentStoreIdentity.mode;
                 if (document.getElementById("storeTitleInput")) document.getElementById("storeTitleInput").value = currentStoreIdentity.title;
@@ -1791,6 +1823,9 @@ function dismissWarningBanner() {
                     document.getElementById("storeWhatsAppInput").value = currentStoreIdentity.whatsapp;
                     updateWhatsAppPreviewHint();
                 }
+                if (document.getElementById("storeInstagramInput")) document.getElementById("storeInstagramInput").value = currentStoreIdentity.instagram;
+                if (document.getElementById("storeFacebookInput")) document.getElementById("storeFacebookInput").value = currentStoreIdentity.facebook;
+                if (document.getElementById("storeTikTokInput")) document.getElementById("storeTikTokInput").value = currentStoreIdentity.tiktok;
 
                 toggleHeaderModeFields();
                 loadPromoBannerCategoryOptions(currentStoreIdentity.promoBannerCategory);
@@ -1876,6 +1911,18 @@ function dismissWarningBanner() {
             updateWhatsAppPreviewHint();
         }
 
+        var igInput = document.getElementById("storeInstagramInput");
+        var fbInput = document.getElementById("storeFacebookInput");
+        var ttInput = document.getElementById("storeTikTokInput");
+
+        var formattedIg = igInput ? normalizeSocialInputUrl(igInput.value, "instagram") : "";
+        var formattedFb = fbInput ? normalizeSocialInputUrl(fbInput.value, "facebook") : "";
+        var formattedTt = ttInput ? normalizeSocialInputUrl(ttInput.value, "tiktok") : "";
+
+        if (igInput) igInput.value = formattedIg;
+        if (fbInput) fbInput.value = formattedFb;
+        if (ttInput) ttInput.value = formattedTt;
+
         statusMsg.className = "status-msg status-loading";
         statusMsg.style.display = "block";
         statusMsg.innerText = "جارِ حفظ الإعدادات...";
@@ -1897,13 +1944,19 @@ function dismissWarningBanner() {
                     storeLogo: currentStoreIdentity.logoUrl,
                     promoBanner: currentStoreIdentity.promoBannerUrl,
                     promoBannerCategory: promoCategory,
-                    storeWhatsApp: formattedWa
+                    storeWhatsApp: formattedWa,
+                    storeInstagram: formattedIg,
+                    storeFacebook: formattedFb,
+                    storeTikTok: formattedTt
                 })
             });
             var data = await res.json();
             if (!checkServerResponse(data)) return;
             if (data && data.status === "success") {
                 currentStoreIdentity.whatsapp = formattedWa;
+                currentStoreIdentity.instagram = formattedIg;
+                currentStoreIdentity.facebook = formattedFb;
+                currentStoreIdentity.tiktok = formattedTt;
                 statusMsg.className = "status-msg status-success";
                 statusMsg.innerText = "✅ تم حفظ الإعدادات بنجاح";
                 setTimeout(() => statusMsg.style.display = "none", 3000);
