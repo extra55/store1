@@ -709,24 +709,47 @@
             margin-bottom: 14px;
             font-weight: 500;
         }
-        .footer-wa-wrap {
+        .footer-social-wrap {
             margin-bottom: 14px;
             display: none;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
         }
-        .footer-wa-btn {
-            display: inline-block;
-            background: #16a34a;
+        .footer-social-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
             color: #ffffff;
             text-decoration: none;
-            padding: 8px 18px;
+            padding: 7px 14px;
             border-radius: 20px;
             font-size: 12px;
             font-weight: 700;
-            box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
-            transition: background 0.2s ease;
+            transition: transform 0.2s ease, opacity 0.2s ease;
         }
-        .footer-wa-btn:hover {
-            background: #15803d;
+        .footer-social-btn:hover {
+            opacity: 0.92;
+            transform: translateY(-1px);
+        }
+        .footer-wa-btn {
+            background: #16a34a;
+            box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+        }
+        .footer-ig-btn {
+            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            box-shadow: 0 2px 8px rgba(220, 39, 67, 0.3);
+        }
+        .footer-fb-btn {
+            background: #1877f2;
+            box-shadow: 0 2px 8px rgba(24, 119, 242, 0.3);
+        }
+        .footer-tt-btn {
+            background: #000000;
+            border: 1px solid #334155;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
         }
         .footer-copyright {
             color: #94a3b8;
