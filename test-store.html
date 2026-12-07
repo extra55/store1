@@ -1516,11 +1516,11 @@ function customAlert(message) {
 
         try {
             var [settingsRes, productsRes, catRes, regionsRes] = await Promise.all([
-                fetch(SHEET_API_URL + "?action=getSettings").then(r => r.json()).catch(() => null),
-                fetch(SHEET_API_URL).then(r => r.json()).catch(() => []),
-                fetch(SHEET_API_URL + "?action=getCategories").then(r => r.json()).catch(() => []),
-                fetch(SHEET_API_URL + "?action=getRegions").then(r => r.json()).catch(() => [])
-            ]);
+    fetch(SHEET_API_URL + "?action=getSettings").then(r => r.json()).catch(() => null),
+    fetch(SHEET_API_URL + "?action=getProducts").then(r => r.json()).catch(() => []),
+    fetch(SHEET_API_URL + "?action=getCategories").then(r => r.json()).catch(() => []),
+    fetch(SHEET_API_URL + "?action=getRegions").then(r => r.json()).catch(() => [])
+]);
 
             if (settingsRes) {
                 globalStoreSettings.headerMode = settingsRes.headerMode || "text";
