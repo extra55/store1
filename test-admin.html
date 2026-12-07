@@ -3087,12 +3087,13 @@ display:flex; justify-content:space-between; align-items:center;">
     var productVariantCombinations = [];
 
     function escapeAdminAttr(str) {
-        return String(str || "")
-            .replace(/&/g, "&amp;")
-            .replace(/"/g, "&quot;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;");
-    }
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
 
     function addVariantGroup() {
         productVariantGroups.push({
