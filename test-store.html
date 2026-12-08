@@ -1056,7 +1056,7 @@ function customAlert(message) {
     }
     
     var SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyUCy2ycfdGrBpmO_QyRj97XeTJziU93cOWgQzmmMxDAcu6obIweqRdxXeihfWltLA/exec"; 
-    var PHARMACY_WA = "9647803342472";
+    var PHARMACY_WA = localStorage.getItem('cached_store_wa') || "";
 
     var products = [];
     var categories = ["الرئيسية"];
@@ -1531,7 +1531,11 @@ function customAlert(message) {
                 globalStoreSettings.promoBannerCategory = settingsRes.promoBannerCategory || "";
 
                 if (settingsRes.storeWhatsApp && String(settingsRes.storeWhatsApp).trim() !== "") {
-                    PHARMACY_WA = String(settingsRes.storeWhatsApp).trim();
+                    PHARMACY_WA = String(settingsRes.storeWhatsApp).replace(/\D/g, "");
+                    localStorage.setItem('cached_store_wa', PHARMACY_WA);
+                } else {
+                    PHARMACY_WA = "";
+                    localStorage.removeItem('cached_store_wa');
                 }
 
                 slideshowSettings.hideSlideshow = !!settingsRes.hideSlideshow;
@@ -2578,12 +2582,17 @@ function customAlert(message) {
 
         renderCartItems();
 
-        var msg = "مرحباً متجر كوزمتك 🛍️\n";
-        msg += "لقد قمت بإتمام طلب جديد بنجاح.\n";
-        msg += "رقم الفاتورة الخاص بي هو: *" + invoiceNo + "*\n";
-        msg += "يرجى متابعة الطلب. شكراً لكم! 🙏";
+        var cleanWa = String(PHARMACY_WA || "").replace(/\D/g, "");
+        if (cleanWa !== "") {
+            var msg = "مرحباً متجر كوزمتك 🛍️\n";
+            msg += "لقد قمت بإتمام طلب جديد بنجاح.\n";
+            msg += "رقم الفاتورة الخاص بي هو: *" + invoiceNo + "*\n";
+            msg += "يرجى متابعة الطلب. شكراً لكم! 🙏";
 
-        window.open("https://wa.me/" + PHARMACY_WA + "?text=" + encodeURIComponent(msg), '_blank');
+            window.open("https://wa.me/" + cleanWa + "?text=" + encodeURIComponent(msg), '_blank');
+        } else {
+            await customAlert("✅ تم استلام طلبك بنجاح!\nرقم الفاتورة: " + invoiceNo + "\nسنتواصل معك قريباً.");
+        }
     }
     loadCartFromStorage();
     initStoreData();
