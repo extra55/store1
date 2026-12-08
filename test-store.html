@@ -1573,7 +1573,7 @@ function customAlert(message) {
             for (var cartId in cart) {
                 var baseId = getBaseProductIdFromCartKey(cartId);
                 var prodItem = getProductById(baseId);
-                if (prodItem && (isProductOutOfStock(prodItem) || isAllVariantsOutOfStock(prodItem))) {
+                if (!prodItem || isProductOutOfStock(prodItem) || isAllVariantsOutOfStock(prodItem)) {
                     delete cart[cartId];
                     cartChanged = true;
                 }
@@ -1605,7 +1605,7 @@ function customAlert(message) {
             container.innerHTML = '<p style="text-align:center; color:#ef4444; padding:20px;">تعذر تحميل المتجر، تأكد من اتصال الإنترنت.</p>';
         }
     }
-
+    
     function renderStoreIdentity() {
         var container = document.getElementById("storeHeaderIdentityContainer");
         if (!container) return;
@@ -2342,7 +2342,12 @@ function customAlert(message) {
 
     function updateBadge() {
         var totalItems = 0;
-        for (var id in cart) { totalItems += cart[id]; }
+        for (var id in cart) {
+            var baseId = getBaseProductIdFromCartKey(id);
+            if (getProductById(baseId)) {
+                totalItems += cart[id];
+            }
+        }
         var mainBadge = document.getElementById('cartBadgeCount');
         if (mainBadge) mainBadge.innerText = totalItems;
         var detailBadge = document.getElementById('detailCartBadgeCount');
