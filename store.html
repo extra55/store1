@@ -1056,7 +1056,7 @@ function customAlert(message) {
     }
     
     var SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyUCy2ycfdGrBpmO_QyRj97XeTJziU93cOWgQzmmMxDAcu6obIweqRdxXeihfWltLA/exec"; 
-    var PHARMACY_WA = "9647803342472";
+    var PHARMACY_WA = localStorage.getItem('cached_store_wa') || "";
 
     var products = [];
     var categories = ["الرئيسية"];
@@ -1516,11 +1516,11 @@ function customAlert(message) {
 
         try {
             var [settingsRes, productsRes, catRes, regionsRes] = await Promise.all([
-                fetch(SHEET_API_URL + "?action=getSettings").then(r => r.json()).catch(() => null),
-                fetch(SHEET_API_URL).then(r => r.json()).catch(() => []),
-                fetch(SHEET_API_URL + "?action=getCategories").then(r => r.json()).catch(() => []),
-                fetch(SHEET_API_URL + "?action=getRegions").then(r => r.json()).catch(() => [])
-            ]);
+    fetch(SHEET_API_URL + "?action=getSettings").then(r => r.json()).catch(() => null),
+    fetch(SHEET_API_URL + "?action=getProducts").then(r => r.json()).catch(() => []),
+    fetch(SHEET_API_URL + "?action=getCategories").then(r => r.json()).catch(() => []),
+    fetch(SHEET_API_URL + "?action=getRegions").then(r => r.json()).catch(() => [])
+]);
 
             if (settingsRes) {
                 globalStoreSettings.headerMode = settingsRes.headerMode || "text";
@@ -1531,7 +1531,11 @@ function customAlert(message) {
                 globalStoreSettings.promoBannerCategory = settingsRes.promoBannerCategory || "";
 
                 if (settingsRes.storeWhatsApp && String(settingsRes.storeWhatsApp).trim() !== "") {
-                    PHARMACY_WA = String(settingsRes.storeWhatsApp).trim();
+                    PHARMACY_WA = String(settingsRes.storeWhatsApp).replace(/\D/g, "");
+                    localStorage.setItem('cached_store_wa', PHARMACY_WA);
+                } else {
+                    PHARMACY_WA = "";
+                    localStorage.removeItem('cached_store_wa');
                 }
 
                 slideshowSettings.hideSlideshow = !!settingsRes.hideSlideshow;
@@ -1770,17 +1774,6 @@ function customAlert(message) {
         });
     }
 
-    function fetchCouponsFromSheet() {
-        fetch(SHEET_API_URL + "?action=getCoupons")
-            .then(function(response) { return response.json(); })
-            .then(function(data) {
-                allCoupons = Array.isArray(data) ? data : [];
-            })
-            .catch(function(err) {
-                console.log("Error fetching coupons:", err);
-            });
-    }
-
     async function applyCoupon() {
         var input = document.getElementById("couponInput");
         var msg = document.getElementById("couponStatusMsg");
@@ -1796,67 +1789,65 @@ function customAlert(message) {
             return;
         }
 
+        var subTotal = 0;
+        for (var id in cart) {
+            var p = getProductById(getBaseProductIdFromCartKey(id));
+            if (p) {
+                subTotal += getCartItemUnitPrice(p, id) * cart[id];
+            }
+        }
+
         msg.style.display = "block";
         msg.style.color = "#64748b";
         msg.innerText = "جارٍ التحقق من الكود...";
 
         try {
-            var res = await fetch(SHEET_API_URL + "?action=getCoupons");
-            var data = await res.json();
-            if (Array.isArray(data)) {
-                allCoupons = data;
-            }
-        } catch(e) {}
+            var res = await fetch(
+                SHEET_API_URL +
+                "?action=validateCoupon&code=" + encodeURIComponent(codeVal) +
+                "&subTotal=" + encodeURIComponent(subTotal)
+            );
+            var resData = await res.json();
 
-        var found = Array.isArray(allCoupons) ? allCoupons.find(c => String(c.code).trim().toUpperCase() === codeVal) : null;
-
-        if (found) {
-            var subTotal = 0;
-            for (var id in cart) {
-                var p = getProductById(getBaseProductIdFromCartKey(id));
-                if (p) {
-                    subTotal += getCartItemUnitPrice(p, id) * cart[id];
+            if (resData && resData.status === "success") {
+                if (resData.usageLimit !== undefined && resData.usageLimit !== null && resData.usageLimit !== "" && !isNaN(Number(resData.usageLimit))) {
+                    var couponUses = JSON.parse(localStorage.getItem('coupon_uses') || '{}');
+                    var usedCount = couponUses[resData.code] || 0;
+                    if (usedCount >= Number(resData.usageLimit)) {
+                        appliedCoupon = null;
+                        msg.style.display = "block";
+                        msg.style.color = "#ef4444";
+                        msg.innerText = "❌ عذراً، لقد استنفدت الحد الأقصى لاستخدام هذا الكود";
+                        renderCartItems();
+                        return;
+                    }
                 }
-            }
 
-            if (found.minAmount !== undefined && found.minAmount !== null && found.minAmount !== "" && !isNaN(Number(found.minAmount))) {
-                if (subTotal < Number(found.minAmount)) {
-                    appliedCoupon = null;
-                    msg.style.display = "block";
-                    msg.style.color = "#ef4444";
-                    msg.innerText = "❌ عذراً، الحد الأدنى لاستخدام هذا الكود هو " + Number(found.minAmount).toLocaleString() + " د.ع";
-                    renderCartItems();
-                    return;
-                }
+                appliedCoupon = {
+                    code: resData.code,
+                    discount: Number(resData.discount) || 0,
+                    minAmount: resData.minAmount,
+                    usageLimit: resData.usageLimit
+                };
+                msg.style.display = "block";
+                msg.style.color = "#16a34a";
+                msg.innerText = "✅ تم تطبيق كود الخصم بنجاح (" + appliedCoupon.discount + "%)";
+            } else {
+                appliedCoupon = null;
+                msg.style.display = "block";
+                msg.style.color = "#ef4444";
+                msg.innerText = (resData && resData.message) ? resData.message : "❌ كود الخصم غير صحيح أو غير فعال";
             }
-
-            if (found.usageLimit !== undefined && found.usageLimit !== null && found.usageLimit !== "" && !isNaN(Number(found.usageLimit))) {
-                var couponUses = JSON.parse(localStorage.getItem('coupon_uses') || '{}');
-                var usedCount = couponUses[found.code] || 0;
-                if (usedCount >= Number(found.usageLimit)) {
-                    appliedCoupon = null;
-                    msg.style.display = "block";
-                    msg.style.color = "#ef4444";
-                    msg.innerText = "❌ عذراً، لقد استنفدت الحد الأقصى لاستخدام هذا الكود";
-                    renderCartItems();
-                    return;
-                }
-            }
-
-            appliedCoupon = found;
-            msg.style.display = "block";
-            msg.style.color = "#16a34a";
-            msg.innerText = "✅ تم تطبيق كود الخصم بنجاح (" + found.discount + "%)";
-        } else {
+        } catch (e) {
             appliedCoupon = null;
             msg.style.display = "block";
             msg.style.color = "#ef4444";
-            msg.innerText = "❌ كود الخصم غير صحيح أو غير فعال";
+            msg.innerText = "❌ تعذر التحقق من الكود، تأكد من اتصال الإنترنت";
         }
 
         renderCartItems();
     }
-
+    
     function renderCategories() {
         var html = "";
         for (var i = 0; i < categories.length; i++) {
@@ -2369,7 +2360,6 @@ function customAlert(message) {
         document.getElementById('custPhone').value = localStorage.getItem('cust_phone') || '';
         document.getElementById('custAddress').value = localStorage.getItem('cust_address') || '';
 
-        fetchCouponsFromSheet();
         renderCartItems();
     }
 
@@ -2516,6 +2506,7 @@ function customAlert(message) {
         localStorage.setItem('cust_address', address);
 
         var itemsSummary = "";
+        var orderItems = [];
         var subTotal = 0;
         for (var id in cart) {
             var baseId = getBaseProductIdFromCartKey(id);
@@ -2525,6 +2516,11 @@ function customAlert(message) {
                 var variantText = getVariantTextFromCartKey(id);
                 var itemTotal = unitPrice * cart[id];
                 subTotal += itemTotal;
+                orderItems.push({
+                    id: p.id,
+                    variantText: variantText,
+                    qty: cart[id]
+                });
                 if (variantText) {
                     itemsSummary += "[#" + p.id + "] " + p.name + " (" + variantText + " - " + cart[id] + "x), ";
                 } else {
@@ -2536,6 +2532,7 @@ function customAlert(message) {
             itemsSummary = itemsSummary.slice(0, -2);
         }
 
+        var appliedCouponCode = (appliedCoupon && appliedCoupon.code) ? appliedCoupon.code : "";
         var discountVal = (appliedCoupon && appliedCoupon.discount) ? appliedCoupon.discount + "%" : "0%";
         var discountAmount = 0;
         if (appliedCoupon && appliedCoupon.discount) {
@@ -2554,10 +2551,17 @@ function customAlert(message) {
                 name: name,
                 phone: phone,
                 address: fullAddress,
+                regionName: regionName,
                 items: itemsSummary,
+                orderItems: orderItems,
+                couponCode: appliedCouponCode,
                 discount: discountVal,
                 total: finalTotal
             })
+        }).then(function(r) { return r.json(); }).then(function(resData) {
+            if (resData && resData.status === "error" && resData.message) {
+                customAlert(resData.message);
+            }
         }).catch(function(err) { console.log(err); });
 
         if (appliedCoupon) {
@@ -2578,16 +2582,20 @@ function customAlert(message) {
 
         renderCartItems();
 
-        var msg = "مرحباً متجر كوزمتك 🛍️\n";
-        msg += "لقد قمت بإتمام طلب جديد بنجاح.\n";
-        msg += "رقم الفاتورة الخاص بي هو: *" + invoiceNo + "*\n";
-        msg += "يرجى متابعة الطلب. شكراً لكم! 🙏";
+        var cleanWa = String(PHARMACY_WA || "").replace(/\D/g, "");
+        if (cleanWa !== "") {
+            var msg = "مرحباً متجر كوزمتك 🛍️\n";
+            msg += "لقد قمت بإتمام طلب جديد بنجاح.\n";
+            msg += "رقم الفاتورة الخاص بي هو: *" + invoiceNo + "*\n";
+            msg += "يرجى متابعة الطلب. شكراً لكم! 🙏";
 
-        window.open("https://wa.me/" + PHARMACY_WA + "?text=" + encodeURIComponent(msg), '_blank');
+            window.open("https://wa.me/" + cleanWa + "?text=" + encodeURIComponent(msg), '_blank');
+        } else {
+            await customAlert("✅ تم استلام طلبك بنجاح!\nرقم الفاتورة: " + invoiceNo + "\nسنتواصل معك قريباً.");
+        }
     }
     loadCartFromStorage();
     initStoreData();
-    fetchCouponsFromSheet();
 </script>
 <script>
 (function() {
