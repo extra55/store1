@@ -707,10 +707,10 @@ pointer; font-size: 16px; padding: 0 4px; line-height: 1;" title="إغلاق ا�
                     <span class="quick-icon">📦</span>
                     <span class="quick-text">إدارة الطلبات</span>
                 </button>
-                <a id="homePreviewStoreLink" href="index.html" target="_blank" class="home-quick-btn quick-store">
-                    <span class="quick-icon">🌐</span>
-                    <span class="quick-text">معاينة المتجر</span>
-                </a>
+                <a id="homePreviewStoreLink" href="#" target="_blank" onclick="return openStorePreview(event)" class="home-quick-btn quick-store">
+    <span class="quick-icon">🌐</span>
+    <span class="quick-text">معاينة المتجر</span>
+</a>
                 <a id="homeSupportLink" href="https://wa.me/9647803342472" target="_blank" class="home-quick-btn quick-support">
                     <span class="quick-icon">💬</span>
                     <span class="quick-text">الدعم الفني</span>
@@ -1656,6 +1656,27 @@ function openCustomDialog(options) {
 
     var DEFAULT_SUPPORT_WA = "9647803342472";
     var LOCKED_TABS_ON_EXPIRE = ["form", "list", "sales", "orders"];
+
+    function setStorePreviewUrl(url) {
+    var cleanUrl = String(url || "").trim();
+    var previewStoreEl = document.getElementById("homePreviewStoreLink");
+    if (!previewStoreEl || !cleanUrl) return;
+
+    localStorage.setItem("cached_store_url", cleanUrl);
+    previewStoreEl.href = cleanUrl;
+    previewStoreEl.dataset.ready = "true";
+}
+
+function openStorePreview(event) {
+    var previewStoreEl = document.getElementById("homePreviewStoreLink");
+    var href = previewStoreEl ? previewStoreEl.getAttribute("href") : "";
+    if (!href || href === "#" || previewStoreEl.dataset.ready !== "true") {
+        event.preventDefault();
+        customAlert("⏳ جارٍ تحميل رابط المتجر من الشيت، أو لم يتم تعيين رابط في الشيت بعد.");
+        return false;
+    }
+    return true;
+}
 
     function applySupportAndRenewalLinks(supportWa, renewalLink) {
         var cleanSupport = formatStoreWhatsAppNumber(supportWa) || DEFAULT_SUPPORT_WA;
