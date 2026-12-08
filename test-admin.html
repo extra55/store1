@@ -1757,6 +1757,9 @@ function openStorePreview(event) {
             switchTab(role === "Preparer" ? "account" : "home");
         }
     }
+
+       var cachedUrl = localStorage.getItem("cached_store_url");
+       if (cachedUrl) setStorePreviewUrl(cachedUrl);
     
     async function checkInitialSubscriptionServer() {
         try {
@@ -1764,6 +1767,9 @@ function openStorePreview(event) {
             var data = await res.json();
             if (data) {
                 applySupportAndRenewalLinks(data.supportWhatsApp, data.renewalLink);
+                if (data.storeUrl) {
+                setStorePreviewUrl(data.storeUrl);
+                }
                 if (data.status === "expired") {
                     lockDashboardTabs(data.message);
                     return true;
@@ -2293,8 +2299,7 @@ function dismissWarningBanner() {
                 }
 
                 if (data.storeUrl) {
-                    var previewStoreEl = document.getElementById("homePreviewStoreLink");
-                    if (previewStoreEl) previewStoreEl.href = data.storeUrl;
+                    setStorePreviewUrl(data.storeUrl);
                 }
 
                 if (data.hideAllStore !== undefined) {
